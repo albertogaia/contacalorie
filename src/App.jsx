@@ -61,10 +61,10 @@ const saveSettings = async (s) => {
 // ============ Open Food Facts ============
 async function searchOFF(term) {
   const url =
-    `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(term)}` +
-    `&search_simple=1&action=process&json=1&page_size=25` +
-    `&fields=code,product_name,product_name_it,brands,nutriments,quantity,image_small_url`;
-  const res = await fetch(url, { headers: { "User-Agent": "ContaCalorie/1.0" } });
+    `https://world.openfoodfacts.org/api/v2/search?search_terms=${encodeURIComponent(term)}` +
+    `&page_size=25&sort_by=unique_scans_n` +
+    `&fields=code,product_name,product_name_it,brands,nutriments,image_small_url`;
+  const res = await fetch(url);
   if (!res.ok) throw new Error("OFF error");
   const data = await res.json();
   return (data.products || [])
