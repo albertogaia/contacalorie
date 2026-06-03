@@ -60,15 +60,10 @@ const saveSettings = async (s) => {
 
 // ============ Open Food Facts ============
 async function searchOFF(term) {
-  const url =
-    `https://it.openfoodfacts.org/api/v2/search?search_terms=${encodeURIComponent(term)}` +
-    `&page_size=25&sort_by=unique_scans_n` +
-    `&fields=code,product_name,product_name_it,brands,nutriments,image_small_url`;
-  const res = await fetch(url);
-  if (!res.ok) throw new Error("OFF error");
-  const data = await res.json();
-  return (data.products || [])
-    .map((p) => {
+  const fields = "code,product_name,product_name_it,brands,nutriments,image_small_url";
+
+  const parseProducts = (products) =>
+    (products || []).map((p) => {
       const n = p.nutriments || {};
       const kcal = n["energy-kcal_100g"] ?? (n["energy_100g"] ? n["energy_100g"] / 4.184 : null);
       if (kcal == null) return null;
@@ -85,10 +80,33 @@ async function searchOFF(term) {
           salt: n.salt_100g != null ? round(n.salt_100g, 2) : null,
         },
       };
-    })
-    .filter(Boolean);
-}
+    }).filter(Boolean);
 
+  // Cerca prima prodotti italiani con rilevanza
+  const itUrl =
+    `https://world.openfoodfacts.org/api/v2/search?search_terms=${encodeURIComponent(term)}` +
+    `&countries_tags=en:italy&page_size=20&fields=${fields}`;
+
+  const itRes = await fetch(itUrl);
+  if (!itRes.ok) throw new Error("OFF error");
+  const itData = await itRes.json();
+  const itProducts = parseProducts(itData.products);
+
+  if (itProducts.length >= 5) return itProducts;
+
+  // Fallback globale senza filtro paese
+  const worldUrl =
+    `https://world.openfoodfacts.org/api/v2/search?search_terms=${encodeURIComponent(term)}` +
+    `&page_size=20&fields=${fields}`;
+
+  const worldRes = await fetch(worldUrl);
+  if (!worldRes.ok) return itProducts;
+  const worldData = await worldRes.json();
+  const worldProducts = parseProducts(worldData.products);
+
+  const seen = new Set(itProducts.map((p) => p.code));
+  return [...itProducts, ...worldProducts.filter((p) => !seen.has(p.code))].slice(0, 25);
+}
 // ============ Componenti ============
 function Ring({ value, max, size = 130, stroke = 11 }) {
   const r = (size - stroke) / 2;
