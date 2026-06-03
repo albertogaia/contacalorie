@@ -61,7 +61,7 @@ const saveSettings = async (s) => {
 // ============ Open Food Facts ============
 async function searchOFF(term) {
   const url =
-    `https://world.openfoodfacts.org/api/v2/search?search_terms=${encodeURIComponent(term)}` +
+    `https://it.openfoodfacts.org/api/v2/search?search_terms=${encodeURIComponent(term)}` +
     `&page_size=25&sort_by=unique_scans_n` +
     `&fields=code,product_name,product_name_it,brands,nutriments,image_small_url`;
   const res = await fetch(url);
